@@ -1,42 +1,43 @@
-# SAR flood mapping
+# SAR Flood Detection
 
-A college project: segmenting flood water in Sentinel-1 radar images with a U-Net (ResNet-34 encoder), then running the trained model on a fresh Earth Engine image.
+Semantic segmentation of flood water in Sentinel-1 Synthetic Aperture Radar (SAR) imagery using a ResNet-34 U-Net trained on hand-labelled [Sen1Floods11](https://github.com/cloudtostreet/Sen1Floods11) tiles, paired with Google Earth Engine patch inference and interactive Folium export.
 
-Radar sees through cloud and darkness, which is when optical satellites fail during floods. The notebook trains on hand-labelled flood events from [Sen1Floods11](https://github.com/cloudtostreet/Sen1Floods11) and predicts a water mask from a new Sentinel-1 scene.
+![Three held-out Sen1Floods11 tiles showing VV radar input, hand-labelled water mask, and model prediction](docs/predictions.png)
 
-![Three held-out tiles: input radar (VV band), hand-labelled water, and the model's prediction](docs/predictions.png)
+SAR radar penetrates dense monsoon cloud cover and darkness where optical imagery fails during flood events.
 
-## Result
+## Results and Evaluation Scope
 
-| | |
+| Metric / Item | Value |
 |---|---|
-| Best validation IoU (water) | **0.66** (epoch 100 of 100) |
-| Data | Sen1Floods11 hand-labelled Sentinel-1 tiles, VV and VH bands |
-| Model | U-Net with a ResNet-34 encoder (`segmentation-models-pytorch`) |
+| Best Validation IoU (Water) | **0.66** (epoch 100 of 100) |
+| Dataset | 446 Sen1Floods11 hand-labelled tiles (`S1Hand` / `LabelHand`) |
+| Architecture | U-Net with ResNet-34 encoder (`segmentation-models-pytorch`) |
 
-The same validation set chose the saved checkpoint, so 0.66 is an optimistic estimate; there is no separate test set and no thresholding baseline in the notebook.
+**Methodology Note:** Checkpoint selection used the same validation split monitored during training (`sar_flood_resnet34_best.pth`). There is no separate held-out test split or Otsu thresholding baseline evaluated in the notebook, so `0.66` IoU should be read as an optimistic validation score.
 
-## How it works
+## Pipeline
 
-1. **Data:** Sen1Floods11 radar tiles and masks, downloaded with `gsutil`.
-2. **Input:** the VV and VH bands plus their average as a third channel, so a three-channel encoder can be used.
-3. **Training:** Adam, a combined binary cross-entropy and Dice loss (water is a small share of most tiles), and flips, 90° rotations and grid distortion from Albumentations.
-4. **Inference on a new scene:** a Sentinel-1 patch is exported from Google Earth Engine and predicted, with the output kept in EPSG:4326 coordinates.
+1. **Input Encoding:** Loads 2-band Sentinel-1 `VV` and `VH` backscatter tiles (`rasterio`), replaces NaNs, clips to `[-30.0, 0.0]` dB, and appends `(VV + VH) / 2` as a third channel to feed the standard 3-channel ResNet-34 encoder.
+2. **Augmentation (Albumentations):** Applies horizontal flip (`p=0.5`), vertical flip (`p=0.5`), 90-degree rotation (`p=0.5`), and grid distortion (`num_steps=5`, `distort_limit=0.3`, `p=0.3`).
+3. **Training:** `BCEDiceLoss` combining `BCEWithLogitsLoss` with Dice loss on sigmoid probabilities over raw logits; Adam optimizer (`lr=1e-4`), batch size `8`, `ReduceLROnPlateau`, and `100` epochs.
+4. **Earth Engine Inference & Export:** Pulls `COPERNICUS/S1_GRD` IW scenes over a `10 km x 10 km` Indus River AOI in Sindh, Pakistan (August-September 2022), runs tiled inference using `sar_flood_resnet34_best.pth`, and maps predicted water masks in `EPSG:4326` via `folium`.
 
-![A new Earth Engine scene (VV band) and the predicted water mask](docs/earth-engine-inference.png)
+![Google Earth Engine Sentinel-1 VV patch beside predicted flood water mask](docs/earth-engine-inference.png)
 
-## Files
+## Repository Files
 
-- `Indus_flood.ipynb` — data download, training, evaluation and Earth Engine inference.
-- `sar_flood_resnet34_best.pth` — the trained weights (about 93 MB).
-- `clean_notebooks.py` — strips notebook metadata so GitHub renders it.
+- `Indus_flood.ipynb` — End-to-end notebook covering Earth Engine data queries, Sen1Floods11 `gsutil` download, dataset/model definition, training, visualization, and map export.
+- `sar_flood_resnet34_best.pth` — Saved U-Net ResNet-34 checkpoint (~93 MB).
+- `clean_notebooks.py` — Utility script stripping widget/notebook metadata so GitHub renders `.ipynb` cleanly.
+- `docs/` — Evaluation and inference preview figures.
 
-## Run it
+## Setup and Usage
 
-Python 3 with a GPU is recommended. Earth Engine inference needs your own [Earth Engine](https://earthengine.google.com/) project.
+Python 3 with a CUDA-capable GPU is recommended for training. Running the Earth Engine cells requires authenticating against your own [Google Earth Engine](https://earthengine.google.com/) cloud project (`project_id` in Cell 1).
 
 ```bash
-pip install torch segmentation-models-pytorch albumentations rasterio earthengine-api geemap
+pip install torch segmentation-models-pytorch albumentations rasterio earthengine-api geemap folium matplotlib tqdm
 ```
 
-Then open `Indus_flood.ipynb` and run the cells in order. To use the saved model without training, run only the visualisation or inference cells and point them at `sar_flood_resnet34_best.pth`.
+Open `Indus_flood.ipynb` and run the cells in order—or load `sar_flood_resnet34_best.pth` directly in Cells 8-10 to run evaluation and Earth Engine inference without retraining.
