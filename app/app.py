@@ -12,12 +12,13 @@ demo needs internet access. A 10 x 10 km area takes about half a minute on a lap
 from __future__ import annotations
 
 import argparse
-import html
 import tempfile
 from datetime import date
 from pathlib import Path
 
 import gradio as gr
+import views
+from theme import CSS, FORCE_DARK_JS, build_theme
 
 from sarflood.mapping.pipeline import run_flood_map
 from sarflood.weights import resolve_model
@@ -25,8 +26,8 @@ from sarflood.weights import resolve_model
 DEMO_MAX_KM2 = 2_500  # keeps a CPU request to a few minutes
 EXAMPLES = [
     # name, W, S, E, N, pre, post
-    ["Sindh, Pakistan: Indus floods 2022 (v1 area)", 67.95, 26.45, 68.30, 26.75, "2022-07-17", "2022-09-03"],
-    ["Sindh, Pakistan: Manchar Lake 2022", 67.55, 26.25, 67.85, 26.50, "2022-07-17", "2022-09-03"],
+    ["Indus floods, Sindh 2022", 67.95, 26.45, 68.30, 26.75, "2022-07-17", "2022-09-03"],
+    ["Manchar Lake, Sindh 2022", 67.55, 26.25, 67.85, 26.50, "2022-07-17", "2022-09-03"],
 ]
 
 
@@ -41,10 +42,10 @@ def build(model_path: str) -> gr.Blocks:
         try:
             w, s, e, n = (float(v) for v in (w, s, e, n))
             pre_d, post_d = date.fromisoformat(str(pre).strip()), date.fromisoformat(str(post).strip())
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             raise gr.Error(f"Check the inputs: {exc}") from exc
         if _bbox_area_km2(w, s, e, n) > DEMO_MAX_KM2:
-            raise gr.Error(f"Area too large for the demo (limit {DEMO_MAX_KM2} km²); use the flood-map CLI.")
+            raise gr.Error(f"Area too large for the demo (limit {DEMO_MAX_KM2:,} km²). Use the flood-map CLI")
         out = Path(tempfile.mkdtemp(prefix="floodmap_"))
         try:
             summary = run_flood_map(
@@ -52,46 +53,65 @@ def build(model_path: str) -> gr.Blocks:
             )
         except (LookupError, ValueError) as exc:
             raise gr.Error(str(exc)) from exc
-        text = (
-            f"### New flood water: **{summary['flood_km2']:.1f} km²**\n"
-            f"of {summary['area_km2']:.0f} km² mapped "
-            f"({summary['valid_fraction']:.0%} had radar both times). "
-            f"Water before and after (rivers, lakes): {summary['water_before_and_after_km2']:.1f} km².\n\n"
-            f"Pre-flood pass **{summary['pre']['date']}**, post-flood pass **{summary['post']['date']}** "
-            f"(Sentinel-1 relative orbit {summary['post']['relative_orbit']}).\n\n"
-            f"_{summary['caveat']}_"
+        folium_page = (out / "map.html").read_text(encoding="utf-8")
+        return (
+            views.stats_html(summary),
+            views.map_html(folium_page),
+            gr.update(value=str(out / "preview.png"), visible=True),
+            gr.update(value=str(out / "flood_map.tif"), visible=True),
         )
-        map_html = (out / "map.html").read_text(encoding="utf-8")
-        iframe = (
-            f'<iframe srcdoc="{html.escape(map_html)}" style="width:100%;height:520px;border:0"></iframe>'
-        )
-        return str(out / "preview.png"), text, iframe, str(out / "flood_map.tif")
 
     with gr.Blocks(title="SAR flood mapping") as demo:
-        gr.Markdown(
-            "## Flood mapping from Sentinel-1 radar\n"
-            "Radar sees through cloud, so it can map a flood while it is happening. Enter an area "
-            "(degrees) and a date before and after the flood. The tool compares the closest "
-            "Sentinel-1 passes, marks water that was not there before (red), and ignores rivers "
-            "and lakes that are always wet (blue)."
-        )
-        with gr.Row():
-            w = gr.Number(label="West (lon)", value=67.95)
-            s = gr.Number(label="South (lat)", value=26.45)
-            e = gr.Number(label="East (lon)", value=68.30)
-            n = gr.Number(label="North (lat)", value=26.75)
-        with gr.Row():
-            pre = gr.Textbox(label="Before the flood (YYYY-MM-DD)", value="2022-07-17")
-            post = gr.Textbox(label="After the flood (YYYY-MM-DD)", value="2022-09-03")
-        name = gr.Textbox(visible=False)
-        button = gr.Button("Map the flood", variant="primary")
-        summary = gr.Markdown()
-        with gr.Row():
-            preview = gr.Image(label="Flood over post-flood radar", type="filepath")
-            tif = gr.File(label="GeoTIFF (0 dry, 1 new flood, 2 water before and after, 255 no data)")
-        web_map = gr.HTML(label="Interactive map")
-        gr.Examples(EXAMPLES, inputs=[name, w, s, e, n, pre, post], label="Examples")
-        button.click(analyse, [w, s, e, n, pre, post], [preview, summary, web_map, tif])
+        gr.HTML(views.HEADER, elem_classes="bare")
+        with gr.Row(equal_height=False):
+            with gr.Column(scale=0, min_width=340):
+                gr.HTML('<div class="section-label">Area<span>degrees</span></div>', elem_classes="bare")
+                with gr.Group():
+                    with gr.Row():
+                        w = gr.Number(label="West", value=67.95, min_width=120, elem_classes="field")
+                        e = gr.Number(label="East", value=68.30, min_width=120, elem_classes="field")
+                    with gr.Row():
+                        s = gr.Number(label="South", value=26.45, min_width=120, elem_classes="field")
+                        n = gr.Number(label="North", value=26.75, min_width=120, elem_classes="field")
+                gr.HTML('<div class="section-label">Dates<span>YYYY-MM-DD</span></div>', elem_classes="bare")
+                with gr.Group():
+                    with gr.Row():
+                        pre = gr.Textbox(
+                            label="Before the flood",
+                            value="2022-07-17",
+                            max_lines=1,
+                            min_width=120,
+                            elem_classes="field",
+                        )
+                        post = gr.Textbox(
+                            label="After the flood",
+                            value="2022-09-03",
+                            max_lines=1,
+                            min_width=120,
+                            elem_classes="field",
+                        )
+                button = gr.Button("Map the flood", variant="primary", size="lg")
+                note = f"Up to {DEMO_MAX_KM2:,} km², a minute or two on a laptop"
+                gr.HTML(f'<div class="run-note">{note}</div>', elem_classes="bare")
+                gr.HTML('<div class="section-label">Examples</div>', elem_classes="bare")
+                presets = [
+                    gr.Button(ex[0], variant="secondary", size="sm", elem_classes="preset") for ex in EXAMPLES
+                ]
+            with gr.Column(scale=1):
+                stats = gr.HTML(views.EMPTY_STATS)
+                web_map = gr.HTML(views.EMPTY_MAP)
+                with gr.Row(equal_height=False):
+                    preview = gr.Image(
+                        label="Flood over the post-flood radar", type="filepath", visible=False, scale=2
+                    )
+                    tif = gr.File(
+                        label="GeoTIFF: 0 dry, 1 new flood, 2 water before and after, 255 no data",
+                        visible=False,
+                        scale=1,
+                    )
+        button.click(analyse, [w, s, e, n, pre, post], [stats, web_map, preview, tif])
+        for preset, example in zip(presets, EXAMPLES, strict=True):
+            preset.click(lambda ex=example: tuple(ex[1:]), None, [w, s, e, n, pre, post])
     return demo
 
 
@@ -104,7 +124,9 @@ def main() -> None:
         model = resolve_model(args.model)
     except (FileNotFoundError, ValueError, OSError) as exc:
         p.error(str(exc))
-    build(str(model)).launch(server_name="127.0.0.1", server_port=args.port)
+    build(str(model)).launch(
+        server_name="127.0.0.1", server_port=args.port, theme=build_theme(), css=CSS, js=FORCE_DARK_JS
+    )
 
 
 if __name__ == "__main__":

@@ -114,6 +114,43 @@ def _png_data_url(rgba: np.ndarray) -> str:
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
 
 
+_LEGEND_CSS = """
+<style>
+.flood-legend { position: fixed; bottom: 24px; left: 24px; z-index: 9999; min-width: 200px;
+  padding: 12px 16px; border-radius: 10px; background: rgba(20, 20, 21, 0.92);
+  border: 1px solid rgba(237, 237, 237, 0.12); color: #ededed;
+  font: 13px/20px "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums; }
+.flood-legend .label { color: #a1a1a6; }
+.flood-legend .figure { font-size: 22px; line-height: 28px; font-weight: 500; color: #e5484d;
+  margin-bottom: 8px; }
+.flood-legend .figure span { font-size: 13px; color: #a1a1a6; font-weight: 400; margin-left: 4px; }
+.flood-legend .row { display: flex; align-items: center; gap: 8px; color: #a1a1a6; }
+.flood-legend .fl-swatch { display: inline-block; width: 10px; height: 10px; padding: 0;
+  border-radius: 2px; flex: none; }
+.flood-legend .meta { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(237, 237, 237, 0.08);
+  font: 12px/16px "IBM Plex Mono", ui-monospace, monospace; color: #85858b; }
+</style>
+"""
+
+
+def _legend_html(summary: dict) -> str:
+    """Corner card: the flood figure, what the two colours mean, and which passes were compared."""
+    flood = "rgb({}, {}, {})".format(*RGBA[FLOOD][:3])
+    before = "rgb({}, {}, {})".format(*RGBA[WATER_BEFORE][:3])
+    area = f"{summary['flood_km2']:,.1f}"
+    swatch = "<span class='fl-swatch' style='background:{}'></span>"
+    return (
+        _LEGEND_CSS + f"<div class='flood-legend' role='note' aria-label='New flood water: {area} km²'>"
+        "<div class='label'>New flood water</div>"
+        f"<div class='figure'>{area}<span>km²</span></div>"
+        f"<div class='row'>{swatch.format(flood)}Flood water (new)</div>"
+        f"<div class='row'>{swatch.format(before)}Water before and after</div>"
+        f"<div class='meta'>{summary['pre']['date']} → {summary['post']['date']}</div>"
+        "</div>"
+    )
+
+
 def folium_map(codes: np.ndarray, grid: Grid, path: Path, summary: dict, max_px: int = 2000) -> str:
     """Interactive map with the flood layer over OpenStreetMap and satellite basemaps. Returns the HTML."""
     import folium
@@ -134,15 +171,7 @@ def folium_map(codes: np.ndarray, grid: Grid, path: Path, summary: dict, max_px:
     folium.Rectangle([[s, w], [n, e]], color="#333", weight=1, fill=False).add_to(m)
     folium.LayerControl().add_to(m)
     m.fit_bounds([[s, w], [n, e]])
-    legend = (
-        f"<div style='position:fixed;bottom:24px;left:24px;z-index:9999;background:white;padding:8px 10px;"
-        f"border:1px solid #999;font:12px sans-serif'>"
-        f"<b>New flood water: {summary['flood_km2']:.1f} km²</b><br>"
-        f"<span style='color:#d62728'>■</span> flood water (new)<br>"
-        f"<span style='color:#1f77b4'>■</span> water before and after<br>"
-        f"pre {summary['pre']['date']} · post {summary['post']['date']}</div>"
-    )
-    m.get_root().html.add_child(folium.Element(legend))
+    m.get_root().html.add_child(folium.Element(_legend_html(summary)))
     path.parent.mkdir(parents=True, exist_ok=True)
     m.save(str(path))
     return path.read_text(encoding="utf-8")
