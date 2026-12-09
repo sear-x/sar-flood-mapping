@@ -8,7 +8,16 @@ import pytest
 import rasterio
 
 from sarflood.mapping.export import folium_map, preview_png, to_lonlat, write_geotiff
-from sarflood.mapping.flood import DRY, FLOOD, NODATA, WATER_BEFORE, area_km2, flood_change, linear_to_db
+from sarflood.mapping.flood import (
+    DRY,
+    FLOOD,
+    NODATA,
+    WATER_BEFORE,
+    area_km2,
+    flood_change,
+    linear_to_db,
+    trim_edges,
+)
 from sarflood.mapping.grid import utm_epsg, utm_grid
 from sarflood.mapping.stac import choose_acquisition, group_acquisitions
 
@@ -37,6 +46,28 @@ def test_group_and_choose_prefers_same_orbit():
     assert choose_acquisition(acqs, date(2022, 8, 21), relative_orbit=999).day == date(2022, 8, 22)
     with pytest.raises(LookupError):
         choose_acquisition([], date(2022, 1, 1))
+
+
+def test_choose_prefers_full_coverage_when_no_orbit_given():
+    acqs = group_acquisitions([fake_item("half", "2022-09-03", 144), fake_item("full", "2022-08-30", 78)])
+    for a in acqs:
+        a.coverage = 0.47 if a.relative_orbit == 144 else 0.999
+    assert choose_acquisition(acqs, date(2022, 9, 3)).ids == ["full"]
+    # An explicit orbit still wins over coverage.
+    assert choose_acquisition(acqs, date(2022, 9, 3), relative_orbit=144).ids == ["half"]
+
+
+def test_trim_edges_only_near_missing_data():
+    valid = np.ones((20, 20), bool)
+    assert trim_edges(valid, 3).all()  # bbox border is never trimmed
+    valid[:, :12] = False
+    trimmed = trim_edges(valid, 3)
+    inner = trimmed[5:-5]  # rows away from the array corners
+    assert not inner[:, :15].any() and inner[:, 16:].all()
+    seam = np.ones((40, 40), bool)
+    seam[20, :] = False  # 1-pixel seam between two frames
+    kept = trim_edges(seam, 3)
+    assert not kept[20].any() and kept[19].all() and kept[21].all()
 
 
 def test_utm_grid_for_sindh():

@@ -66,7 +66,8 @@ def dem_for_chip(data_dir: Path, chip: str, catalog=None) -> Path:
             )
         elev = np.where(np.isnan(elev), part, elev)
     centre_lat = (bounds.bottom + bounds.top) / 2
-    slope = slope_degrees(np.nan_to_num(elev, nan=float(np.nanmedian(elev))), *pixel_size_m(profile["transform"], centre_lat))
+    filled = np.nan_to_num(elev, nan=float(np.nanmedian(elev)))
+    slope = slope_degrees(filled, *pixel_size_m(profile["transform"], centre_lat))
     slope[np.isnan(elev)] = np.nan
     out.parent.mkdir(parents=True, exist_ok=True)
     profile.update(count=2, dtype="float32", nodata=np.nan, compress="deflate", predictor=3)

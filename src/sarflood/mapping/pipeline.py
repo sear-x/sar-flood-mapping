@@ -24,7 +24,7 @@ from rasterio.enums import Resampling
 from sarflood.data.features import build_channels
 from sarflood.mapping import stac
 from sarflood.mapping.export import folium_map, preview_png, write_geotiff
-from sarflood.mapping.flood import FLOOD, WATER_BEFORE, area_km2, flood_change, linear_to_db
+from sarflood.mapping.flood import FLOOD, WATER_BEFORE, area_km2, flood_change, linear_to_db, trim_edges
 from sarflood.mapping.grid import Grid, mosaic_to_grid, utm_grid
 from sarflood.modeling import load_checkpoint, predict_proba
 
@@ -71,6 +71,7 @@ def run_flood_map(
     jrc_min_occurrence: int = 50,
     min_pixels: int = 10,
     threshold: float = 0.5,
+    edge_trim_px: int = 50,
     device: str | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> dict:
@@ -110,7 +111,7 @@ def run_flood_map(
         scenes[name] = load_scene(acq, grid)
         _log(progress, f"predicting water for {name}-flood scene")
         probs[name] = water_probability(model, norm, channels, scenes[name], device)
-    valid = {k: np.isfinite(v).all(axis=0) for k, v in scenes.items()}
+    valid = {k: trim_edges(np.isfinite(v).all(axis=0), edge_trim_px) for k, v in scenes.items()}
 
     _log(progress, "reading JRC permanent water")
     permanent = load_permanent_water(bbox, grid, jrc_min_occurrence, cat)
@@ -138,6 +139,7 @@ def run_flood_map(
             "threshold": threshold,
             "jrc_min_occurrence_pct": jrc_min_occurrence,
             "min_flood_cluster_px": min_pixels,
+            "edge_trim_px": edge_trim_px,
             "window_days": window_days,
         },
         "model": {"path": str(model_path), "run_id": meta.get("run_id"), "channels": channels},

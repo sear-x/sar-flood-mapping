@@ -18,6 +18,7 @@ from sarflood.data.sen1floods11 import load_label, load_s1  # noqa: E402
 # Error-map classes: 0 unlabelled, 1 true negative, 2 true positive, 3 false positive, 4 false negative.
 ERROR_COLOURS = ListedColormap(["#bdbdbd", "#f7f7f7", "#2166ac", "#d6604d", "#f4a582"])
 LABEL_COLOURS = ListedColormap(["#bdbdbd", "#f7f7f7", "#2166ac"])  # -1, 0, 1
+NO_RADAR = "#e7c84a"  # VV panel: pixels with no radar data
 
 
 def error_map(pred: np.ndarray, label: np.ndarray) -> np.ndarray:
@@ -50,8 +51,12 @@ def failure_cases(
         s1, label = load_s1(data_dir, r.chip), load_label(data_dir, r.chip)
         otsu = predict_threshold(s1[0], otsu_threshold(s1[0]))
         otsu_iou = _iou(otsu, label)
-        row[0].imshow(np.clip(s1[0], -30, 0), cmap="gray")
-        row[0].set_title(f"{r.chip} ({r.split})\nVV dB", fontsize=8)
+        grey = plt.get_cmap("gray").copy()
+        grey.set_bad(NO_RADAR)
+        row[0].imshow(np.clip(s1[0], -30, 0), cmap=grey)
+        missing = float(np.isnan(s1[0]).mean())
+        note = f", {missing:.0%} no radar" if missing > 0.005 else ""
+        row[0].set_title(f"{r.chip} ({r.split})\nVV dB{note}", fontsize=8)
         row[1].imshow(label + 1, cmap=LABEL_COLOURS, vmin=0, vmax=2, interpolation="nearest")
         row[1].set_title(f"label: {r.water_fraction:.0%} water", fontsize=8)
         row[2].imshow(error_map(otsu, label), cmap=ERROR_COLOURS, vmin=0, vmax=4, interpolation="nearest")
@@ -64,11 +69,12 @@ def failure_cases(
             ax.set_xticks([])
             ax.set_yticks([])
     handles = [plt.Rectangle((0, 0), 1, 1, color=ERROR_COLOURS(i)) for i in range(5)]
+    handles.append(plt.Rectangle((0, 0), 1, 1, color=NO_RADAR))
     fig.legend(
         handles,
-        ["unlabelled", "correct dry", "correct water", "false water", "missed water"],
+        ["unlabelled", "correct dry", "correct water", "false water", "missed water", "no radar"],
         loc="lower center",
-        ncol=5,
+        ncol=6,
         fontsize=8,
         frameon=False,
     )

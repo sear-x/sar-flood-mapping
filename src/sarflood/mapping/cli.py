@@ -2,7 +2,7 @@
 
 Example (2022 Indus floods, Sindh)::
 
-    flood-map --bbox 67.95 26.45 68.30 26.75 --pre 2022-07-17 --post 2022-09-03 \
+    flood-map --bbox 67.55 26.25 68.30 26.80 --pre 2022-07-17 --post 2022-09-03 \
         --model models/unet_s1.pt --out outputs/sindh_2022
 """
 
@@ -38,6 +38,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     p.add_argument("--min-pixels", type=int, default=10, help="drop flood clusters smaller than this")
     p.add_argument("--threshold", type=float, default=0.5, help="water probability threshold")
+    p.add_argument("--edge-trim", type=int, default=50, help="ignore this many pixels next to missing data")
     p.add_argument("--device", default=None)
     args = p.parse_args(argv)
     from sarflood.mapping.pipeline import run_flood_map
@@ -48,12 +49,13 @@ def main(argv: list[str] | None = None) -> None:
         args.post,
         args.model,
         args.out,
-        args.window_days,
-        args.orbit,
-        args.jrc_occurrence,
-        args.min_pixels,
-        args.threshold,
-        args.device,
+        window_days=args.window_days,
+        relative_orbit=args.orbit,
+        jrc_min_occurrence=args.jrc_occurrence,
+        min_pixels=args.min_pixels,
+        threshold=args.threshold,
+        edge_trim_px=args.edge_trim,
+        device=args.device,
     )
     print(f"New flood water: {s['flood_km2']:.2f} km² -> {args.out}/flood_map.tif, map.html, preview.png")
 

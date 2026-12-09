@@ -9,6 +9,7 @@ __pycache__/
 # Only results/<run>/{metrics.json,config.yaml,per_chip.csv,history.csv} and small figures are committed.
 /data/
 /runs/
+/runs_local/
 /models/
 /outputs/
 **/checkpoints/

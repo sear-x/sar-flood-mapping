@@ -20,6 +20,7 @@ dependencies = [
     "pystac-client>=0.7",
     "planetary-computer>=1.0",
     "folium>=0.15",
+    "shapely>=2",
     "tabulate",
 ]
 
@@ -31,6 +32,7 @@ dev = ["pytest>=8", "ruff>=0.5"]
 sarflood-download = "sarflood.cli:download_main"
 sarflood-dem = "sarflood.cli:dem_main"
 sarflood-train = "sarflood.cli:train_main"
+sarflood-evaluate = "sarflood.cli:evaluate_main"
 sarflood-batch = "sarflood.batch:batch_main"
 sarflood-report = "sarflood.cli:report_main"
 sarflood-figures = "sarflood.cli:figures_main"

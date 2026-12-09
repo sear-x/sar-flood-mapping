@@ -1,0 +1,20 @@
+name: vv_threshold_oracle
+model: vv_threshold_oracle
+channels:
+- vv
+encoder: resnet34
+encoder_weights: imagenet
+epochs: 60
+crops_per_chip: 4
+crop_size: 256
+batch_size: 16
+learning_rate: 0.0005
+weight_decay: 0.0001
+warmup_epochs: 2
+dice_weight: 1.0
+num_workers: 2
+precision: auto
+limit: null
+seed: 0
+notes: Ceiling, not a method. Best single VV threshold chosen on each split's own
+  labels.

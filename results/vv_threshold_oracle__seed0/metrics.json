@@ -1,0 +1,93 @@
+{
+  "run_id": "vv_threshold_oracle__seed0",
+  "model": "vv_threshold_oracle",
+  "channels": [
+    "vv"
+  ],
+  "seed": 0,
+  "selection": "checkpoint with best overall water IoU on valid; test and bolivia scored once after",
+  "splits": {
+    "valid": {
+      "overall": {
+        "iou": 0.46428098037460414,
+        "f1": 0.634141925760489,
+        "precision": 0.7679272152803682,
+        "recall": 0.5400555504657882,
+        "accuracy": 0.931293969245703
+      },
+      "per_chip_mean": {
+        "iou": 0.259976520503197,
+        "f1": 0.33795494367176326,
+        "precision": 0.46961070692054874,
+        "recall": 0.40133789430842365
+      },
+      "counts": {
+        "tp": 1208431,
+        "fp": 365196,
+        "fn": 1029174,
+        "tn": 17691924
+      },
+      "n_chips": 89,
+      "n_chips_undefined": 3
+    },
+    "test": {
+      "overall": {
+        "iou": 0.45684774378362353,
+        "f1": 0.6271729434088017,
+        "precision": 0.751861332752376,
+        "recall": 0.5379581707812748,
+        "accuracy": 0.9200072309473238
+      },
+      "per_chip_mean": {
+        "iou": 0.2650298544515656,
+        "f1": 0.3517875192415139,
+        "precision": 0.4657077356604899,
+        "recall": 0.41853211562307946
+      },
+      "counts": {
+        "tp": 1380455,
+        "fp": 455595,
+        "fn": 1185646,
+        "tn": 17495671
+      },
+      "n_chips": 90,
+      "n_chips_undefined": 1
+    },
+    "bolivia": {
+      "overall": {
+        "iou": 0.6179461175073435,
+        "f1": 0.763864891198441,
+        "precision": 0.7524827444991425,
+        "recall": 0.7755966618593689,
+        "accuracy": 0.9239427926836284
+      },
+      "per_chip_mean": {
+        "iou": 0.41092855651854704,
+        "f1": 0.5122933187714159,
+        "precision": 0.5050015480690823,
+        "recall": 0.5541447133841828
+      },
+      "counts": {
+        "tp": 352791,
+        "fp": 116045,
+        "fn": 102073,
+        "tn": 2296906
+      },
+      "n_chips": 15,
+      "n_chips_undefined": 0
+    }
+  },
+  "threshold_db_per_split": {
+    "valid": -16.75,
+    "test": -16.5,
+    "bolivia": -13.5
+  },
+  "warning": "thresholds chosen on each split's own labels: an upper bound, not a method",
+  "environment": {
+    "python": "3.12.13",
+    "torch": "2.15.0+cpu",
+    "smp": "0.6.0",
+    "gpu": null
+  },
+  "minutes": 0.35
+}

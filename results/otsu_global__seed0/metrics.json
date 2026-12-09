@@ -1,0 +1,88 @@
+{
+  "run_id": "otsu_global__seed0",
+  "model": "otsu_global",
+  "channels": [
+    "vv"
+  ],
+  "seed": 0,
+  "selection": "checkpoint with best overall water IoU on valid; test and bolivia scored once after",
+  "splits": {
+    "valid": {
+      "overall": {
+        "iou": 0.3103214205805025,
+        "f1": 0.4736569450921789,
+        "precision": 0.34981029287982146,
+        "recall": 0.7332598917145787,
+        "accuracy": 0.8203227193273129
+      },
+      "per_chip_mean": {
+        "iou": 0.22409002295642805,
+        "f1": 0.30023798198036894,
+        "precision": 0.26583489669411836,
+        "recall": 0.6394198945971495
+      },
+      "counts": {
+        "tp": 1640746,
+        "fp": 3049642,
+        "fn": 596859,
+        "tn": 15007478
+      },
+      "n_chips": 89,
+      "n_chips_undefined": 3
+    },
+    "test": {
+      "overall": {
+        "iou": 0.32720147581099124,
+        "f1": 0.4930697889874687,
+        "precision": 0.37972340528557386,
+        "recall": 0.7028764651118564,
+        "accuracy": 0.8192405974899216
+      },
+      "per_chip_mean": {
+        "iou": 0.21687490597491213,
+        "f1": 0.2946629013343898,
+        "precision": 0.2679387778205158,
+        "recall": 0.6588206990373076
+      },
+      "counts": {
+        "tp": 1803652,
+        "fp": 2946258,
+        "fn": 762449,
+        "tn": 15005008
+      },
+      "n_chips": 90,
+      "n_chips_undefined": 1
+    },
+    "bolivia": {
+      "overall": {
+        "iou": 0.5916109985744201,
+        "f1": 0.7434115485559177,
+        "precision": 0.6688848462478139,
+        "recall": 0.8366280910338035,
+        "accuracy": 0.9083989029975783
+      },
+      "per_chip_mean": {
+        "iou": 0.39809876794860827,
+        "f1": 0.49986870113263776,
+        "precision": 0.45234028584626834,
+        "recall": 0.6087607754051032
+      },
+      "counts": {
+        "tp": 380552,
+        "fp": 188383,
+        "fn": 74312,
+        "tn": 2224568
+      },
+      "n_chips": 15,
+      "n_chips_undefined": 0
+    }
+  },
+  "threshold_db": -12.509765625,
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "smp": "0.6.0",
+    "gpu": "Tesla T4"
+  },
+  "minutes": 0.11
+}

@@ -56,5 +56,21 @@ def _drop_small(mask: np.ndarray, min_pixels: int) -> np.ndarray:
         return remove_small_objects(mask, min_size=min_pixels, connectivity=2)
 
 
+def trim_edges(valid: np.ndarray, pixels: int) -> np.ndarray:
+    """Mark pixels within ``pixels`` of missing data as invalid.
+
+    Sentinel-1 swath edges carry low-signal border noise that looks like dark water; trimming
+    them avoids a false flood strip along the edge of a pass. The bbox border is not trimmed,
+    and neither are hairline gaps (a few pixels wide) such as the seam between two frames of
+    the same pass: those pixels stay invalid but their neighbours are kept.
+    """
+    if pixels <= 0 or valid.all() or not valid.any():
+        return valid
+    from scipy.ndimage import binary_closing, distance_transform_edt
+
+    closed = binary_closing(valid, iterations=3, border_value=1)
+    return valid & (distance_transform_edt(closed) > pixels)
+
+
 def area_km2(codes: np.ndarray, pixel_area_m2: float, code: int = FLOOD) -> float:
     return float(np.count_nonzero(codes == code) * pixel_area_m2 / 1e6)

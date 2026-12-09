@@ -7,13 +7,13 @@ from pathlib import Path
 
 import yaml
 
-MODELS = ("unet", "otsu_chip", "otsu_global")
+MODELS = ("unet", "otsu_chip", "otsu_global", "vv_threshold_oracle")
 
 
 @dataclass
 class RunConfig:
     name: str
-    # "unet" trains a network; "otsu_chip" / "otsu_global" are training-free threshold baselines.
+    # "unet" trains a network; the others are training-free threshold baselines (see baselines.py).
     model: str = "unet"
     # Input channels, in order. See sarflood.data.features.CHANNELS for what each one is.
     channels: list[str] = field(default_factory=lambda: ["vv", "vh", "vv_minus_vh"])

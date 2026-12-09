@@ -1,0 +1,103 @@
+{
+  "run_id": "unet_s1__seed44",
+  "model": "unet",
+  "channels": [
+    "vv",
+    "vh",
+    "vv_minus_vh"
+  ],
+  "seed": 44,
+  "selection": "checkpoint with best overall water IoU on valid; test and bolivia scored once after",
+  "splits": {
+    "valid": {
+      "overall": {
+        "iou": 0.6765959839919017,
+        "f1": 0.8071067692539216,
+        "precision": 0.8187915327555516,
+        "recall": 0.795750813928285,
+        "accuracy": 0.9580633883927967
+      },
+      "per_chip_mean": {
+        "iou": 0.40604390298399384,
+        "f1": 0.5050713061472386,
+        "precision": 0.6062179663977264,
+        "recall": 0.5449579614698357
+      },
+      "counts": {
+        "tp": 1780576,
+        "fp": 394063,
+        "fn": 457029,
+        "tn": 17663057
+      },
+      "n_chips": 89,
+      "n_chips_undefined": 5
+    },
+    "test": {
+      "overall": {
+        "iou": 0.6571795860305111,
+        "f1": 0.7931301973187732,
+        "precision": 0.8261870133050191,
+        "recall": 0.7626169040111828,
+        "accuracy": 0.9502444928727941
+      },
+      "per_chip_mean": {
+        "iou": 0.3969917156407389,
+        "f1": 0.4975760200599931,
+        "precision": 0.6126868738340971,
+        "recall": 0.5438859422449809
+      },
+      "counts": {
+        "tp": 1956952,
+        "fp": 411703,
+        "fn": 609149,
+        "tn": 17539563
+      },
+      "n_chips": 90,
+      "n_chips_undefined": 3
+    },
+    "bolivia": {
+      "overall": {
+        "iou": 0.6167187862496333,
+        "f1": 0.7629264798490532,
+        "precision": 0.8282644130120742,
+        "recall": 0.7071432340215976,
+        "accuracy": 0.9302943181481371
+      },
+      "per_chip_mean": {
+        "iou": 0.4033483863372847,
+        "f1": 0.4972164301881026,
+        "precision": 0.5203424578062703,
+        "recall": 0.5105769972299988
+      },
+      "counts": {
+        "tp": 321654,
+        "fp": 66693,
+        "fn": 133210,
+        "tn": 2346258
+      },
+      "n_chips": 15,
+      "n_chips_undefined": 0
+    }
+  },
+  "normaliser": {
+    "mean": [
+      -10.394217426240855,
+      -17.24109972048038,
+      6.846882294263317
+    ],
+    "std": [
+      4.03259496504273,
+      4.75349321134561,
+      3.437282284762314
+    ]
+  },
+  "best_epoch": 30,
+  "best_valid_iou_during_training": 0.6765959839919017,
+  "environment": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "smp": "0.6.0",
+    "gpu": "Tesla T4"
+  },
+  "minutes": 10.8
+}

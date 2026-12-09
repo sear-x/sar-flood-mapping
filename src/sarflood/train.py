@@ -27,7 +27,7 @@ import torch
 import yaml
 from torch.utils.data import DataLoader
 
-from sarflood.baselines import fit_global_threshold, otsu_threshold, predict_threshold
+from sarflood.baselines import fit_global_threshold, oracle_threshold, otsu_threshold, predict_threshold
 from sarflood.config import RunConfig
 from sarflood.data.dataset import SplitArrays, TrainCrops, load_split, normalised_stack
 from sarflood.data.features import Normaliser
@@ -182,6 +182,13 @@ def fit_baseline(cfg: RunConfig, data: dict[str, SplitArrays]):
             return lambda i: predict_threshold(data[s].vv_db[i], otsu_threshold(data[s].vv_db[i]))
 
         return {s: make(s) for s in EVAL_SPLITS}, {"threshold": "per chip"}
+    if cfg.model == "vv_threshold_oracle":
+        best = {s: oracle_threshold(data[s].vv_db, data[s].labels) for s in EVAL_SPLITS}
+        preds = {s: (lambda i, s=s: predict_threshold(data[s].vv_db[i], best[s][0])) for s in EVAL_SPLITS}
+        return preds, {
+            "threshold_db_per_split": {s: t for s, (t, _) in best.items()},
+            "warning": "thresholds chosen on each split's own labels: an upper bound, not a method",
+        }
     t = fit_global_threshold(data["train"].vv_db, data["train"].labels)
     return {s: (lambda i, s=s: predict_threshold(data[s].vv_db[i], t)) for s in EVAL_SPLITS}, {
         "threshold_db": t

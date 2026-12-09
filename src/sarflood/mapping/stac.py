@@ -23,6 +23,8 @@ class Acquisition:
     orbit_state: str | None
     day: date
     items: list = field(default_factory=list)
+    # Fraction of the requested bbox inside the pass footprint (1.0 when unknown).
+    coverage: float = 1.0
 
     @property
     def ids(self) -> list[str]:
@@ -35,6 +37,7 @@ class Acquisition:
             "relative_orbit": self.relative_orbit,
             "orbit_state": self.orbit_state,
             "items": self.ids,
+            "bbox_coverage": round(self.coverage, 3),
         }
 
 
@@ -57,18 +60,33 @@ def group_acquisitions(items) -> list[Acquisition]:
 
 
 def choose_acquisition(
-    acqs: list[Acquisition], target: date, relative_orbit: int | None = None
+    acqs: list[Acquisition], target: date, relative_orbit: int | None = None, coverage_tolerance: float = 0.05
 ) -> Acquisition:
-    """Closest pass in time to ``target``; restricted to ``relative_orbit`` when any pass has it.
+    """Pick the pass to use for one date.
 
+    With ``relative_orbit`` (and at least one pass on it): the closest such pass in time.
     Comparing passes from the same orbit keeps the viewing geometry identical before and after,
     so a change in backscatter means a change on the ground, not a change in look angle.
+    Otherwise: among passes that cover the area almost as well as the best one, the closest
+    in time.
     """
     if not acqs:
         raise LookupError("no Sentinel-1 scenes found for this area and date window")
     pool = [a for a in acqs if a.relative_orbit == relative_orbit] if relative_orbit is not None else []
-    pool = pool or acqs
+    if not pool:
+        best = max(a.coverage for a in acqs)
+        pool = [a for a in acqs if a.coverage >= best - coverage_tolerance]
     return min(pool, key=lambda a: (abs((a.day - target).days), a.day))
+
+
+def footprint_coverage(items, bbox: list[float]) -> float:
+    """Fraction of ``bbox`` covered by the union of the items' footprints."""
+    import shapely
+    from shapely.geometry import box, shape
+
+    area = box(*bbox)
+    union = shapely.union_all([shape(it.geometry) for it in items])
+    return float(union.intersection(area).area / area.area)
 
 
 def search_s1(bbox: list[float], target: date, window_days: int, cat=None) -> list[Acquisition]:
@@ -78,7 +96,10 @@ def search_s1(bbox: list[float], target: date, window_days: int, cat=None) -> li
     search = cat.search(
         collections=[S1_COLLECTION], bbox=bbox, datetime=f"{start.isoformat()}Z/{end.isoformat()}Z"
     )
-    return group_acquisitions(search.item_collection())
+    acqs = group_acquisitions(search.item_collection())
+    for a in acqs:
+        a.coverage = footprint_coverage(a.items, bbox)
+    return acqs
 
 
 def search_jrc(bbox: list[float], cat=None) -> list:

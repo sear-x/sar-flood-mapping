@@ -48,6 +48,34 @@ def train_main(argv: list[str] | None = None) -> None:
     run(cfg, args.output_root, keep_model=args.keep_model, data_dir=args.data_dir)
 
 
+def evaluate_main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description="Score a saved U-Net checkpoint on Sen1Floods11 splits.")
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--splits", nargs="*", default=["test", "bolivia"])
+    p.add_argument("--data-dir", type=Path, default=default_data_dir())
+    args = p.parse_args(argv)
+    import json
+
+    import torch
+
+    from sarflood.data.dataset import load_split
+    from sarflood.evaluate import evaluate_split
+    from sarflood.modeling import load_checkpoint, predict_proba
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, norm, meta = load_checkpoint(args.checkpoint, device)
+    out = {}
+    for split in args.splits:
+        arrays = load_split(args.data_dir, split, meta["channels"])
+
+        def predict(i, arrays=arrays):
+            return predict_proba(model, norm.apply(arrays.raw[i]), device=device, overlap=0) >= 0.5
+
+        summary, _, _ = evaluate_split(arrays, predict, split)
+        out[split] = summary["overall"]
+    print(json.dumps(out, indent=2))
+
+
 def report_main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Summarise results/<run>/metrics.json as markdown tables.")
     p.add_argument("--results", type=Path, default=Path("results"))

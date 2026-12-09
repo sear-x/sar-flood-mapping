@@ -1,0 +1,60 @@
+{
+  "bbox": [
+    68.064,
+    26.555,
+    68.176,
+    26.645
+  ],
+  "requested": {
+    "pre": "2022-07-17",
+    "post": "2022-09-03"
+  },
+  "pre": {
+    "date": "2022-07-17",
+    "platform": "SENTINEL-1A",
+    "relative_orbit": 144,
+    "orbit_state": "ascending",
+    "items": [
+      "S1A_IW_GRDH_1SDV_20220717T132757_20220717T132822_044141_0544C8_rtc"
+    ],
+    "bbox_coverage": 1.0
+  },
+  "post": {
+    "date": "2022-09-03",
+    "platform": "SENTINEL-1A",
+    "relative_orbit": 144,
+    "orbit_state": "ascending",
+    "items": [
+      "S1A_IW_GRDH_1SDV_20220903T132800_20220903T132825_044841_055AF2_rtc"
+    ],
+    "bbox_coverage": 1.0
+  },
+  "flood_km2": 18.088,
+  "water_before_and_after_km2": 6.161,
+  "area_km2": 112.862,
+  "valid_fraction": 1.0,
+  "grid": {
+    "crs": "EPSG:32642",
+    "width": 1123,
+    "height": 1005,
+    "resolution_m": 10
+  },
+  "settings": {
+    "threshold": 0.5,
+    "jrc_min_occurrence_pct": 50,
+    "min_flood_cluster_px": 10,
+    "edge_trim_px": 50,
+    "window_days": 12
+  },
+  "model": {
+    "path": "models/unet_s1.pt",
+    "run_id": "unet_s1__seed42",
+    "channels": [
+      "vv",
+      "vh",
+      "vv_minus_vh"
+    ]
+  },
+  "caveat": "Input is Sentinel-1 RTC gamma0 (Planetary Computer); the model was trained on GRD sigma0.",
+  "seconds": 65.8
+}

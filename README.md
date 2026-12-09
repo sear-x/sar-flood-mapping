@@ -1,43 +1,126 @@
-# SAR Flood Detection
+# SAR flood mapping
 
-Semantic segmentation of flood water in Sentinel-1 Synthetic Aperture Radar (SAR) imagery using a ResNet-34 U-Net trained on hand-labelled [Sen1Floods11](https://github.com/cloudtostreet/Sen1Floods11) tiles, paired with Google Earth Engine patch inference and interactive Folium export.
+**In plain words:** during a flood the sky is usually cloudy, so ordinary satellite photos are
+useless. Radar satellites (Sentinel-1) see through cloud. This project teaches a neural network to
+spot water in radar images, checks honestly how well it does on places and floods it never saw,
+and wraps it in a tool: give it an area and a date before and after a flood, and it returns a map
+of the new flood water and its area in km².
 
-![Three held-out Sen1Floods11 tiles showing VV radar input, hand-labelled water mask, and model prediction](docs/predictions.png)
+On the 2022 Indus floods in Sindh, Pakistan, the tool maps **1,311 km² of new flood water** in a
+4,632 km² area around Manchar Lake (an unvalidated estimate; see the caveats below).
 
-SAR radar penetrates dense monsoon cloud cover and darkness where optical imagery fails during flood events.
+![New flood water in Sindh, 2022-07-13 → 2022-08-30](docs/figures/sindh_2022_flood_map.png)
 
-## Results and Evaluation Scope
+## Results
 
-| Metric / Item | Value |
-|---|---|
-| Best Validation IoU (Water) | **0.66** (epoch 100 of 100) |
-| Dataset | 446 Sen1Floods11 hand-labelled tiles (`S1Hand` / `LabelHand`) |
-| Architecture | U-Net with ResNet-34 encoder (`segmentation-models-pytorch`) |
+Scored on the official Sen1Floods11 splits. The model was chosen on the validation split only;
+test and Bolivia were scored once afterwards. Water IoU (higher is better, 1 = perfect); "±" is
+the spread over 3 training seeds.
 
-**Methodology Note:** Checkpoint selection used the same validation split monitored during training (`sar_flood_resnet34_best.pth`). There is no separate held-out test split or Otsu thresholding baseline evaluated in the notebook, so `0.66` IoU should be read as an optimistic validation score.
+| Method | Test (90 chips) | Bolivia: a flood never seen in training (15 chips) |
+|---|---|---|
+| Otsu threshold per chip | 0.210 | 0.349 |
+| Otsu, one threshold from the training data | 0.327 | 0.592 |
+| *Best possible single threshold (cheats: uses the answers)* | *0.457* | *0.618* |
+| **U-Net, radar only (used by the tool)** | **0.654 ± 0.004** | **0.648 ± 0.050** |
+| U-Net + elevation and slope | 0.666 ± 0.015 | 0.588 ± 0.105 |
 
-## Pipeline
+- On new places from floods it has seen, the U-Net **doubles** the usable baseline and beats
+  any possible single threshold.
+- On the never-seen Bolivia flood its lead is **small** (0.648 vs 0.592) and about as large as
+  the difference between seeds. That is the honest number to expect on a new disaster.
+- Adding terrain did **not** reliably help, so the tool uses radar only.
 
-1. **Input Encoding:** Loads 2-band Sentinel-1 `VV` and `VH` backscatter tiles (`rasterio`), replaces NaNs, clips to `[-30.0, 0.0]` dB, and appends `(VV + VH) / 2` as a third channel to feed the standard 3-channel ResNet-34 encoder.
-2. **Augmentation (Albumentations):** Applies horizontal flip (`p=0.5`), vertical flip (`p=0.5`), 90-degree rotation (`p=0.5`), and grid distortion (`num_steps=5`, `distort_limit=0.3`, `p=0.3`).
-3. **Training:** `BCEDiceLoss` combining `BCEWithLogitsLoss` with Dice loss on sigmoid probabilities over raw logits; Adam optimizer (`lr=1e-4`), batch size `8`, `ReduceLROnPlateau`, and `100` epochs.
-4. **Earth Engine Inference & Export:** Pulls `COPERNICUS/S1_GRD` IW scenes over a `10 km x 10 km` Indus River AOI in Sindh, Pakistan (August-September 2022), runs tiled inference using `sar_flood_resnet34_best.pth`, and maps predicted water masks in `EPSG:4326` via `folium`.
+Every number traces to `results/<run>/metrics.json`; the full tables (F1, precision, recall,
+per-chip means, valid split) are in [`docs/results_table.md`](docs/results_table.md), and the
+write-up with failure cases is in [`docs/REPORT.md`](docs/REPORT.md).
 
-![Google Earth Engine Sentinel-1 VV patch beside predicted flood water mask](docs/earth-engine-inference.png)
+## Version history
 
-## Repository Files
+This repository was rebuilt in 2026. The original college version (v1) is kept at the tag
+[`v1-college`](../../tree/v1-college): one notebook, a ResNet-34 U-Net and Earth Engine inference.
 
-- `Indus_flood.ipynb` — End-to-end notebook covering Earth Engine data queries, Sen1Floods11 `gsutil` download, dataset/model definition, training, visualization, and map export.
-- `sar_flood_resnet34_best.pth` — Saved U-Net ResNet-34 checkpoint (~93 MB).
-- `clean_notebooks.py` — Utility script stripping widget/notebook metadata so GitHub renders `.ipynb` cleanly.
-- `docs/` — Evaluation and inference preview figures.
+v1 reported **0.66 IoU**. Re-reading its notebook shows that this was the IoU of the training
+batches during training, over all 446 labelled chips (so the test and Bolivia chips were in its
+training data), with the checkpoint saved whenever that training score rose. There was no
+validation or test split and no baseline, and unlabelled pixels were counted as "not water". The
+earlier README called it a validation score. It should not be compared with the numbers above;
+the honest held-out equivalents are 0.654 (test) and 0.648 (Bolivia).
 
-## Setup and Usage
+## What is in here
 
-Python 3 with a CUDA-capable GPU is recommended for training. Running the Earth Engine cells requires authenticating against your own [Google Earth Engine](https://earthengine.google.com/) cloud project (`project_id` in Cell 1).
-
-```bash
-pip install torch segmentation-models-pytorch albumentations rasterio earthengine-api geemap folium matplotlib tqdm
+```
+src/sarflood/
+  data/          Sen1Floods11 download and splits, input channels, DEM (elevation, slope)
+  baselines.py   Otsu per chip, global Otsu, best-threshold ceiling
+  modeling.py    U-Net, masked loss, tiled prediction, checkpoints
+  train.py       one experiment: train, pick on valid, score valid/test/Bolivia
+  batch.py       runs configs/plan.yaml; skips finished runs, so it resumes after a crash
+  metrics.py     IoU, F1, precision, recall that ignore unlabelled pixels
+  report.py, figures.py
+  mapping/       the flood-map tool: Planetary Computer search, 10 m UTM grid, change
+                 detection, JRC permanent water, GeoTIFF, Folium map
+app/app.py       local Gradio demo
+configs/         one YAML per experiment, plan.yaml lists the runs
+results/         small per-run files: metrics.json, config.yaml, per_chip.csv, history.csv
+scripts/         Colab launch, heartbeat and result fetching
+tests/           CPU tests on tiny synthetic rasters
 ```
 
-Open `Indus_flood.ipynb` and run the cells in order—or load `sar_flood_resnet34_best.pth` directly in Cells 8-10 to run evaluation and Earth Engine inference without retraining.
+## Use it
+
+Python 3.12 with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv venv --python 3.12
+uv pip install -e ".[dev,demo]"
+```
+
+**Map a flood** (needs trained weights at `models/unet_s1.pt`, see below; internet access; no
+account, since Planetary Computer data is public):
+
+```bash
+flood-map --bbox 67.55 26.25 68.30 26.80 --pre 2022-07-17 --post 2022-09-03 --out outputs/sindh_2022
+```
+
+It picks the Sentinel-1 passes closest to each date (preferring full coverage of the box, and the
+same orbit before and after), and writes `flood_map.tif` (0 dry, 1 new flood water, 2 water before
+and after, 255 no data), `summary.json` with the km², `preview.png` and an interactive `map.html`.
+A 10 × 10 km box takes under a minute on a laptop CPU.
+
+**Demo:** `python app/app.py --model models/unet_s1.pt`, then open http://127.0.0.1:7860.
+
+**Reproduce the experiments:**
+
+```bash
+sarflood-download                 # 446 chips + official splits over HTTPS (~700 MB)
+sarflood-dem                      # Copernicus DEM elevation and slope per chip
+sarflood-batch                    # every run in configs/plan.yaml (GPU strongly advised)
+sarflood-report --order otsu_chip otsu_global vv_threshold_oracle unet_s1 unet_s1_dem
+sarflood-figures --run runs/unet_s1__seed42 --otsu-run runs/otsu_chip__seed0
+sarflood-evaluate --checkpoint models/unet_s1.pt   # re-score saved weights
+```
+
+The reported runs were trained on a Google Colab T4 GPU (about 11 minutes per U-Net) with
+`scripts/colab_remote.sh`. Tests and lint: `pytest -q` and `ruff check src tests app`.
+
+**Weights** are not in git (about 49 MB each). They are produced by `sarflood-batch` in
+`runs/unet_s1__seed42/model.pt`; copy that file to `models/unet_s1.pt`.
+
+## Caveats
+
+- **The Sindh areas are not validated** against a reference flood map; they are model estimates.
+- The model was trained on Sentinel-1 GRD sigma0 from Earth Engine, while the tool reads
+  terrain-corrected RTC gamma0 from Planetary Computer, which is about 1 dB brighter. Water stays
+  far darker than land, but the inputs are not identical.
+- The model under-detects shallow or vegetated flood water (see the failure cases in the report),
+  so flooded area is more likely under- than over-stated in farmland.
+- Bolivia is one event and 15 chips; its scores vary a lot between seeds.
+
+## Data and credits
+
+- Sen1Floods11: Bonafilia et al., "Sen1Floods11: a georeferenced dataset to train and test deep
+  learning flood algorithms for Sentinel-1", CVPR Workshops 2020. Public bucket `gs://sen1floods11`.
+- Sentinel-1 RTC, Copernicus DEM GLO-30 and JRC Global Surface Water via
+  [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/).
+- Model code: [segmentation-models-pytorch](https://github.com/qubvel-org/segmentation_models.pytorch).

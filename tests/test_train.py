@@ -48,7 +48,7 @@ def test_unet_run_writes_metrics_and_checkpoint(synthetic_data, tmp_path):
     assert json.loads((out / "metrics.json").read_text())["run_id"] == "tiny__seed42"
 
 
-@pytest.mark.parametrize("model", ["otsu_chip", "otsu_global"])
+@pytest.mark.parametrize("model", ["otsu_chip", "otsu_global", "vv_threshold_oracle"])
 def test_baselines_score_well_on_easy_data(synthetic_data, tmp_path, model):
     m = run(RunConfig(name=model, model=model, channels=["vv"]), tmp_path, data_dir=synthetic_data)
     assert m["splits"]["test"]["overall"]["iou"] > 0.9

@@ -1,0 +1,8 @@
+{"run_id": "otsu_chip__seed0", "started": "2026-12-09T16:31:11", "status": "ok", "minutes": 0.1}
+{"run_id": "otsu_global__seed0", "started": "2026-12-09T16:31:20", "status": "ok", "minutes": 0.1}
+{"run_id": "unet_s1__seed42", "started": "2026-12-09T16:31:26", "status": "ok", "minutes": 10.7}
+{"run_id": "unet_s1__seed43", "started": "2026-12-09T16:42:09", "status": "ok", "minutes": 10.7}
+{"run_id": "unet_s1__seed44", "started": "2026-12-09T16:52:53", "status": "ok", "minutes": 10.8}
+{"run_id": "unet_s1_dem__seed42", "started": "2026-12-09T17:03:41", "status": "ok", "minutes": 11.7}
+{"run_id": "unet_s1_dem__seed43", "started": "2026-12-09T17:15:20", "status": "ok", "minutes": 11.6}
+{"run_id": "unet_s1_dem__seed44", "started": "2026-12-09T17:26:57", "status": "ok", "minutes": 11.6}

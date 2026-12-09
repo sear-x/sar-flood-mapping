@@ -1,0 +1,4 @@
+name: vv_threshold_oracle
+model: vv_threshold_oracle
+channels: [vv]
+notes: Ceiling, not a method. Best single VV threshold chosen on each split's own labels.

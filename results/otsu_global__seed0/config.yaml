@@ -1,0 +1,20 @@
+name: otsu_global
+model: otsu_global
+channels:
+- vv
+encoder: resnet34
+encoder_weights: imagenet
+epochs: 60
+crops_per_chip: 4
+crop_size: 256
+batch_size: 16
+learning_rate: 0.0005
+weight_decay: 0.0001
+warmup_epochs: 2
+dice_weight: 1.0
+num_workers: 2
+precision: auto
+limit: null
+seed: 0
+notes: Baseline. One Otsu threshold on the pooled VV dB histogram of the training
+  split.
