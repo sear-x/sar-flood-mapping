@@ -1,6 +1,9 @@
 """Local demo: pick an area and two dates, see where new flood water appeared and how much.
 
-    python app/app.py --model models/unet_s1.pt
+    python app/app.py
+
+The trained weights are downloaded automatically on first run (about 49 MB, checksum-verified);
+pass ``--model`` to use another weights file.
 
 Radar scenes are fetched live from Microsoft Planetary Computer (no account needed), so the
 demo needs internet access. A 10 x 10 km area takes about half a minute on a laptop CPU.
@@ -10,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import html
-import os
 import tempfile
 from datetime import date
 from pathlib import Path
@@ -18,6 +20,7 @@ from pathlib import Path
 import gradio as gr
 
 from sarflood.mapping.pipeline import run_flood_map
+from sarflood.weights import resolve_model
 
 DEMO_MAX_KM2 = 2_500  # keeps a CPU request to a few minutes
 EXAMPLES = [
@@ -94,12 +97,14 @@ def build(model_path: str) -> gr.Blocks:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--model", default=os.environ.get("SARFLOOD_MODEL", "models/unet_s1.pt"))
+    p.add_argument("--model", default=None, help="weights file (default: found or downloaded automatically)")
     p.add_argument("--port", type=int, default=7860)
     args = p.parse_args()
-    if not Path(args.model).exists():
-        p.error(f"model not found: {args.model} (see the README for how to get weights)")
-    build(args.model).launch(server_name="127.0.0.1", server_port=args.port)
+    try:
+        model = resolve_model(args.model)
+    except (FileNotFoundError, ValueError, OSError) as exc:
+        p.error(str(exc))
+    build(str(model)).launch(server_name="127.0.0.1", server_port=args.port)
 
 
 if __name__ == "__main__":

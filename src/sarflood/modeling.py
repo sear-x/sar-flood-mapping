@@ -77,7 +77,7 @@ def save_checkpoint(path: Path, model: torch.nn.Module, meta: dict) -> None:
 
 
 def load_checkpoint(path: str | Path, device: str = "cpu") -> tuple[torch.nn.Module, Normaliser, dict]:
-    ckpt = torch.load(path, map_location="cpu", weights_only=False)
+    ckpt = torch.load(path, map_location="cpu", weights_only=True)  # tensors and plain settings only
     model = build_unet(ckpt["encoder"], len(ckpt["channels"]), encoder_weights=None)
     model.load_state_dict(
         {k: v.float() if v.is_floating_point() else v for k, v in ckpt["state_dict"].items()}

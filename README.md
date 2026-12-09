@@ -38,7 +38,9 @@ write-up with failure cases is in [`docs/REPORT.md`](docs/REPORT.md).
 ## Version history
 
 This repository was rebuilt in 2026. The original college version (v1) is kept at the tag
-[`v1-college`](../../tree/v1-college): one notebook, a ResNet-34 U-Net and Earth Engine inference.
+[`v1-college`](../../tree/v1-college): one notebook with a ResNet-34 U-Net and Earth Engine
+inference. Its 97 MB checkpoint file was removed from the history to keep the repository small; the
+notebook, figures and README are unchanged.
 
 v1 reported **0.66 IoU**. Re-reading its notebook shows that this was the IoU of the training
 batches during training, over all 446 labelled chips (so the test and Bolivia chips were in its
@@ -72,12 +74,16 @@ tests/           CPU tests on tiny synthetic rasters
 Python 3.12 with [uv](https://docs.astral.sh/uv/):
 
 ```bash
+git clone https://github.com/sear-x/sar-flood-mapping.git
+cd sar-flood-mapping
 uv venv --python 3.12
-uv pip install -e ".[dev,demo]"
+uv pip install -e ".[demo]"
 ```
 
-**Map a flood** (needs trained weights at `models/unet_s1.pt`, see below; internet access; no
-account, since Planetary Computer data is public):
+**Map a flood.** This needs internet access but no account, since Planetary Computer data is
+public. On first use the trained weights (49 MB) download automatically from the
+[`weights-v2.0` release](../../releases/tag/weights-v2.0) and are checked against a SHA-256
+checksum:
 
 ```bash
 flood-map --bbox 67.55 26.25 68.30 26.80 --pre 2022-07-17 --post 2022-09-03 --out outputs/sindh_2022
@@ -88,11 +94,13 @@ same orbit before and after), and writes `flood_map.tif` (0 dry, 1 new flood wat
 and after, 255 no data), `summary.json` with the km², `preview.png` and an interactive `map.html`.
 A 10 × 10 km box takes under a minute on a laptop CPU.
 
-**Demo:** `python app/app.py --model models/unet_s1.pt`, then open http://127.0.0.1:7860.
+**Demo:** `python app/app.py`, then open http://127.0.0.1:7860. Enter an area and two dates and
+you get the flood overlay, the area in km², an interactive map and the GeoTIFF.
 
 **Reproduce the experiments:**
 
 ```bash
+uv pip install -e ".[dev]"        # adds pytest and ruff
 sarflood-download                 # 446 chips + official splits over HTTPS (~700 MB)
 sarflood-dem                      # Copernicus DEM elevation and slope per chip
 sarflood-batch                    # every run in configs/plan.yaml (GPU strongly advised)
@@ -104,8 +112,9 @@ sarflood-evaluate --checkpoint models/unet_s1.pt   # re-score saved weights
 The reported runs were trained on a Google Colab T4 GPU (about 11 minutes per U-Net) with
 `scripts/colab_remote.sh`. Tests and lint: `pytest -q` and `ruff check src tests app`.
 
-**Weights** are not in git (about 49 MB each). They are produced by `sarflood-batch` in
-`runs/unet_s1__seed42/model.pt`; copy that file to `models/unet_s1.pt`.
+**Weights.** The tool and demo look for weights in this order: `--model`, then `$SARFLOOD_MODEL`,
+then `models/unet_s1.pt`, then the download cache (`~/.cache/sarflood/`). Your own training run
+writes `runs/unet_s1__seed42/model.pt`; copy it to `models/unet_s1.pt` to use it instead.
 
 ## Caveats
 

@@ -3,7 +3,10 @@
 Example (2022 Indus floods, Sindh)::
 
     flood-map --bbox 67.55 26.25 68.30 26.80 --pre 2022-07-17 --post 2022-09-03 \
-        --model models/unet_s1.pt --out outputs/sindh_2022
+        --out outputs/sindh_2022
+
+Without ``--model`` the trained weights are found or downloaded automatically
+(see ``sarflood.weights``).
 """
 
 from __future__ import annotations
@@ -24,7 +27,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     p.add_argument("--pre", type=date.fromisoformat, required=True, help="pre-flood date YYYY-MM-DD")
     p.add_argument("--post", type=date.fromisoformat, required=True, help="post-flood date YYYY-MM-DD")
-    p.add_argument("--model", default="models/unet_s1.pt")
+    p.add_argument("--model", default=None, help="weights file (default: found or downloaded automatically)")
     p.add_argument("--out", default="outputs/flood_map")
     p.add_argument(
         "--window-days", type=int, default=12, help="search this many days either side of each date"
@@ -42,12 +45,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--device", default=None)
     args = p.parse_args(argv)
     from sarflood.mapping.pipeline import run_flood_map
+    from sarflood.weights import resolve_model
 
     s = run_flood_map(
         args.bbox,
         args.pre,
         args.post,
-        args.model,
+        resolve_model(args.model),
         args.out,
         window_days=args.window_days,
         relative_orbit=args.orbit,
