@@ -1,0 +1,4 @@
+name: otsu_chip
+model: otsu_chip
+channels: [vv]
+notes: Baseline. Otsu threshold on VV dB, computed separately for every chip. No training.

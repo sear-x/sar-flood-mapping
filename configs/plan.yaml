@@ -1,0 +1,6 @@
+# The full set of experiments behind the report, in run order.
+# keep_model: save weights and test/Bolivia masks for the first seed (figures, mapping tool, demo).
+- {config: otsu_chip, seeds: [0], keep_model: false}
+- {config: otsu_global, seeds: [0], keep_model: false}
+- {config: unet_s1, seeds: [42, 43, 44], keep_model: true}
+- {config: unet_s1_dem, seeds: [42, 43, 44], keep_model: true}

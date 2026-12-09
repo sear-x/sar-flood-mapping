@@ -1,0 +1,11 @@
+name: unet_s1
+model: unet
+channels: [vv, vh, vv_minus_vh]
+encoder: resnet34
+encoder_weights: imagenet
+epochs: 60
+crops_per_chip: 4
+crop_size: 256
+batch_size: 16
+learning_rate: 5.0e-4
+notes: Main model. U-Net, ResNet-34 encoder, radar only (VV, VH, VV-VH in dB).

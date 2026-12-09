@@ -1,0 +1,8 @@
+name: smoke
+model: unet
+channels: [vv, vh, vv_minus_vh]
+epochs: 2
+crops_per_chip: 2
+batch_size: 4
+limit: 6
+notes: Pipeline check on 6 chips per split. Scores are meaningless.

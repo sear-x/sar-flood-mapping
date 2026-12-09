@@ -1,0 +1,4 @@
+name: otsu_global
+model: otsu_global
+channels: [vv]
+notes: Baseline. One Otsu threshold on the pooled VV dB histogram of the training split.

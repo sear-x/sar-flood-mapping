@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sarflood"
+version = "2.0.0"
+description = "Flood mapping from Sentinel-1 radar: a U-Net evaluated honestly on Sen1Floods11, and a tool that maps a flood for any area and dates."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2",
+    "segmentation-models-pytorch>=0.3.3",
+    "rasterio>=1.3",
+    "numpy",
+    "pandas",
+    "pyyaml>=6",
+    "matplotlib",
+    "scikit-image>=0.22",
+    "pystac-client>=0.7",
+    "planetary-computer>=1.0",
+    "folium>=0.15",
+    "tabulate",
+]
+
+[project.optional-dependencies]
+demo = ["gradio>=4.40"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+sarflood-download = "sarflood.cli:download_main"
+sarflood-dem = "sarflood.cli:dem_main"
+sarflood-train = "sarflood.cli:train_main"
+sarflood-batch = "sarflood.batch:batch_main"
+sarflood-report = "sarflood.cli:report_main"
+sarflood-figures = "sarflood.cli:figures_main"
+flood-map = "sarflood.mapping.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sarflood"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: needs internet access"]
